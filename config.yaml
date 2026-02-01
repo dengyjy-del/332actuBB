@@ -1,0 +1,178 @@
+# =============================================================================
+# Bybit Trading Bot - Configuration (OPTIMIZED)
+# =============================================================================
+
+# Symbols file with contract addresses for CoinGecko mapping
+symbols_file: "data/symbols.yaml"
+symbols_reload_interval_seconds: 60
+
+# =============================================================================
+# General Settings
+# =============================================================================
+general:
+  tick_interval_seconds: 5.0  # Main loop interval
+  warmup_ticks: 5
+  signal_cooldown_seconds: 1800  # 30 min cooldown per symbol (anti-spam)
+  global_cooldown_seconds: 10
+  live_mode: true
+  supply_refresh_interval_hours: 24
+  snapshot_cooldown_seconds: 250  # 5 минут между снапшотами (увеличено для избежания 429)
+
+# =============================================================================
+# Bybit API
+# =============================================================================
+bybit:
+  network: "mainnet"
+  api_key: "R8QGD6cwX5uetI9tSB"
+  api_secret: "yclGltK1nis7WD0RU7VuKG0nYiqs5f5ZYe1j"
+  
+  # Rate limiting
+  rest_calls_per_second: 3  # Снижено с 5 до 3 для избежания rate limit
+  rest_timeout_seconds: 10
+  
+  # WebSocket settings
+  ws_ping_interval: 20
+  ws_reconnect_delay: 5
+  ws_max_subscriptions_per_connection: 50
+  
+  # Retry settings
+  max_retries: 3
+  retry_delay_seconds: 2.0  # Увеличено с 1.0 до 2.0
+  
+  # Categories
+  category_perp: "linear"
+  category_spot: "spot"
+
+# =============================================================================
+# CoinGecko API (for supply data)
+# =============================================================================
+coingecko:
+  enabled: true
+  api_keys:
+    - "CG-Uz4tkVk5AsaoQ8Ng3SRinjtk"
+  calls_per_minute_per_key: 25  # Снижено для избежания rate limit
+  cache_ttl_seconds: 86400
+  timeout_seconds: 10.0
+  max_retries: 2
+
+# =============================================================================
+# CoinMarketCap API (fallback for supply data)
+# =============================================================================
+coinmarketcap:
+  enabled: true
+  api_keys:
+    - "240d48a78059479dae528983fac12c83"
+  calls_per_minute_per_key: 25
+  timeout_seconds: 10.0
+
+# =============================================================================
+# Data Collection Settings
+# =============================================================================
+data_collection:
+  # Timeframes to collect (in minutes) - убраны 1 и 3 минуты
+  timeframes: [5, 15, 60, 120, 240, 480, 1440]
+  
+  # Kline settings
+  kline_timeframe: "5"
+  kline_limit: 300
+  
+  # Snapshot interval (for Telegram snapshots)
+  snapshot_interval_seconds: 300
+
+# =============================================================================
+# Signal Detection Settings
+# =============================================================================
+signals:
+  score_threshold: 0.65  # Снижено с 0.70 для большего количества кандидатов
+  min_marketcap_usd: 10000
+  volume_spike_multiplier: 3.0
+  oi_change_significant_pct: 5.0
+  price_move_significant_pct: 3.0
+  funding_extreme_pct: 0.1
+
+# =============================================================================
+# Machine Learning Settings - ОПТИМИЗИРОВАННЫЕ ПАРАМЕТРЫ
+# =============================================================================
+ml:
+  enabled: true
+  models_dir: "models/gb"
+  
+  # Training settings
+  min_samples_for_training: 100
+  max_training_samples: 0  # 0 = без лимита, использовать все данные
+  retrain_interval_hours: 4
+  
+  # Prediction horizons (minutes)
+  horizons_minutes: [15, 60, 240, 1440, 4320]
+  
+  # Progressive labeling
+  use_progressive_labeling: true
+  
+  # CatBoost hyperparameters (оптимизированные)
+  catboost_iterations: 1000
+  catboost_depth: 6
+  catboost_learning_rate: 0.02
+  catboost_l2_leaf_reg: 5.0
+  
+  # ============================================================================
+  # PREDICTION THRESHOLDS - КЛЮЧЕВЫЕ ПАРАМЕТРЫ!
+  # ============================================================================
+  # prediction_threshold_medium определяет минимальную уверенность для отправки сигнала
+  # БЫЛО: 0.65 - слишком строго, большинство сигналов отклонялось
+  # СТАЛО: 0.45 - более разумный порог
+  prediction_threshold_high: 0.70
+  prediction_threshold_medium: 0.53  # СНИЖЕНО с 0.65!
+
+  # ============================================================================
+  # SIGNAL QUALITY FILTERS - ФИЛЬТРЫ КАЧЕСТВА СИГНАЛОВ
+  # ============================================================================
+  # min_tp_pct: минимальный Take Profit в процентах
+  # Если модель предсказывает TP < min_tp_pct, сигнал отклоняется
+  min_tp_pct: 8.0  # СНИЖЕНО с 6.0% до 5.0%
+  
+  # min_risk_reward: минимальное соотношение Risk/Reward (TP/SL)
+  # Если TP/SL < min_risk_reward, сигнал отклоняется
+  min_risk_reward: 1.5  # СНИЖЕНО с 2.0 до 1.5
+  
+  # max_sl_pct: максимальный Stop Loss в процентах
+  # Если SL > max_sl_pct, сигнал отклоняется
+  max_sl_pct: 25.0  # СНИЖЕНО с 25.0% до 20.0%
+
+# =============================================================================
+# Telegram Settings
+# =============================================================================
+telegram:
+  # Snapshots channel (raw market data)
+  snapshots:
+    enabled: true
+    bot_token: "8128435867:AAGTWNMBHMejRS6eDQWyNIrqzTtG0s-JPmw"
+    chat_id: "-1003695862206"
+    message_thread_id: null
+  
+  # Trading signals channel
+  trading:
+    enabled: true
+    bot_token: "8588605008:AAERwZWNjiqI-ZRJDAoIzKKXv8rRrK24AYQ"
+    chat_id: "-1003684368744"
+    message_thread_id: null
+  
+  # Rate limiting - увеличены задержки для избежания 429
+  max_messages_per_minute: 40  # СНИЖЕНО с 60
+  message_delay_seconds: 0.5  # УВЕЛИЧЕНО с 0.2
+
+# =============================================================================
+# Database Settings
+# =============================================================================
+database:
+  path: "data/trading_bot.db"
+  cleanup_older_than_days: 240
+
+# =============================================================================
+# Logging Settings
+# =============================================================================
+logging:
+  level: "INFO"
+  file: "logs/bot.log"
+  max_size_mb: 8000
+  backup_count: 5
+  json_format: false
